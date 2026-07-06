@@ -6,7 +6,6 @@
 #include "AdditionalDepotsPerPlayerDataComponent.h"
 #include "AdditionalDepotsReservedIdentifiers.h"
 #include "AdditionalDepotsUtils.h"
-//#include "Propperties/ConfigPropertyBool.h"
 #include "FGCentralStorageSubsystem.h"
 #include "FGPlayerController.h"
 #include "FGPlayerState.h"
@@ -16,7 +15,9 @@
 DEFINE_LOG_CATEGORY(LogAdditionalDepotsClientSubsystem);
 
 AAdditionalDepotsClientSubsystem::AAdditionalDepotsClientSubsystem() : Super() {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+	PrimaryActorTick.TickInterval = 0.1f;
 
 	ReplicationPolicy = ESubsystemReplicationPolicy::SpawnOnClient;
 
@@ -37,19 +38,24 @@ void AAdditionalDepotsClientSubsystem::BeginPlay() {
 	UE_LOGFMT(LogAdditionalDepotsClientSubsystem, Display, "AAdditionalDepotsClientSubsystem::BeginPlay()");
 	Super::BeginPlay();
 
-	UWorld* world = GetWorld();
-	fgcheck(world);
-
-	centralStorageSubsystem = AFGCentralStorageSubsystem::Get(world);
-
 	UpdateCachedConfiguration();
 
 	FConfigId ConfigId{ "AdditionalDepots", "" };
-	UConfigManager* ConfigManager = world->GetGameInstance()->GetSubsystem<UConfigManager>();
+	UConfigManager* ConfigManager = GetWorld()->GetGameInstance()->GetSubsystem<UConfigManager>();
 	UConfigPropertySection* configRoot = ConfigManager->GetConfigurationRootSection(ConfigId);
 
 	configRoot->SectionProperties["AbbreviateNumbers"]->OnPropertyValueChanged.AddDynamic(this, &AAdditionalDepotsClientSubsystem::UpdateCachedConfiguration);
 	configRoot->SectionProperties["CostProgressRelativeToTotal"]->OnPropertyValueChanged.AddDynamic(this, &AAdditionalDepotsClientSubsystem::UpdateCachedConfiguration);
+}
+
+void AAdditionalDepotsClientSubsystem::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	centralStorageSubsystem = AFGCentralStorageSubsystem::Get(GetWorld());
+
+	if (IsValid(centralStorageSubsystem))
+		SetActorTickEnabled(false);
 }
 
 void AAdditionalDepotsClientSubsystem::UpdateCachedConfiguration()
@@ -104,7 +110,7 @@ TArray<FName> AAdditionalDepotsClientSubsystem::GetNonEmptyListIdentifiers()
 	}
 
 	TArray<FItemAmount> items;
-	if (centralStorageSubsystem)
+	if (IsValid(centralStorageSubsystem))
 		centralStorageSubsystem->GetAllItemsFromCentralStorage(items);
 
 	if (items.Num() > 0)
@@ -122,7 +128,7 @@ TArray<FItemAmount> AAdditionalDepotsClientSubsystem::GetItems(FName listIdentif
 
 	if (listIdentifier == UAdditionalDepotsReservedIdentifiers::GetDimensionalDepotIdentifier())
 	{
-		if (centralStorageSubsystem)
+		if (IsValid(centralStorageSubsystem))
 			centralStorageSubsystem->GetAllItemsFromCentralStorage(items);
 		return items;
 	}
@@ -189,7 +195,7 @@ bool AAdditionalDepotsClientSubsystem::HasAnyAvailableForBuildingForItem(APlayer
 
 		if (depot.Identifier == UAdditionalDepotsReservedIdentifiers::GetDimensionalDepotIdentifier())
 		{
-			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !centralStorageSubsystem) //server configuration
+			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !IsValid(centralStorageSubsystem)) //server configuration
 				continue;
 
 			int32 centralStorageAmount = centralStorageSubsystem->GetNumItemsFromCentralStorage(itemClass);
@@ -250,7 +256,7 @@ TArray<FAdditionalDepotsColorAmount> AAdditionalDepotsClientSubsystem::GetOrdere
 
 		if (depot.Identifier == UAdditionalDepotsReservedIdentifiers::GetDimensionalDepotIdentifier())
 		{
-			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !centralStorageSubsystem) //server configuration
+			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !IsValid(centralStorageSubsystem)) //server configuration
 				continue;
 
 			int32 centralStorageAmount = centralStorageSubsystem->GetNumItemsFromCentralStorage(itemClass);
@@ -354,7 +360,7 @@ int32 AAdditionalDepotsClientSubsystem::GetAmountForBuildingForItem(const UFGInv
 
 		if (depot.Identifier == UAdditionalDepotsReservedIdentifiers::GetDimensionalDepotIdentifier())
 		{
-			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !centralStorageSubsystem) //server configuration
+			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !IsValid(centralStorageSubsystem)) //server configuration
 				continue;
 
 			amount += centralStorageSubsystem->GetNumItemsFromCentralStorage(itemClass);
@@ -405,7 +411,7 @@ int32 AAdditionalDepotsClientSubsystem::GetAmountForBuildingInDepotsForItem(cons
 
 		if (depot.Identifier == UAdditionalDepotsReservedIdentifiers::GetDimensionalDepotIdentifier())
 		{
-			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !centralStorageSubsystem) //server configuration
+			if (!depotLists.Contains(depot.Identifier) || !depotLists[depot.Identifier].CanBeUsedWhenBuilding || !IsValid(centralStorageSubsystem)) //server configuration
 				continue;
 
 			amount += centralStorageSubsystem->GetNumItemsFromCentralStorage(itemClass);
@@ -475,6 +481,4 @@ void AAdditionalDepotsClientSubsystem::AddList(TSubclassOf<UAdditionalDepotDefin
 	}
 
 	depotLists.Add(cdo->Identifier, FAdditionalDepotsListDetailsData(details));
-
-	auto x = 20;
 }

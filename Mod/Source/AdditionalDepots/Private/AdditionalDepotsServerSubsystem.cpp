@@ -109,25 +109,25 @@ void AAdditionalDepotsServerSubsystem::SetItem(FName listIdentifier, TSubclassOf
 {
 	if (!listIdentifier.IsValid())
 	{
-		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Warning, "LogAdditionalDepotsServerSubsystem::SetDepotContent() - Invalid list identifier!");
+		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Warning, "LogAdditionalDepotsServerSubsystem::SetItem() - Invalid list identifier!");
 		return;
 	}
 
 	if (amount < 0)
 	{
-		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Error, "LogAdditionalDepotsServerSubsystem::SetDepotContent() - Invalid amount, must be a non-negative value!");
+		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Error, "LogAdditionalDepotsServerSubsystem::SetItem() - Invalid amount, must be a non-negative value!");
 		return;
 	}
 
 	if (!depotConfigurations.Contains(listIdentifier))
 	{
-		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Error, "LogAdditionalDepotsServerSubsystem::SetDepotContent(listIdentifier: {0}) - Depot configuration not found!", listIdentifier.ToString());
+		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Error, "LogAdditionalDepotsServerSubsystem::SetItem(listIdentifier: {0}) - Depot configuration not found!", listIdentifier.ToString());
 		return;
 	}
 
 	if (listIdentifier == UAdditionalDepotsReservedIdentifiers::GetDimensionalDepotIdentifier())
 	{
-		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Error, "LogAdditionalDepotsServerSubsystem::SetDepotContent({0}) Cannot set contents of dimensional storage, use the AFGCentralStorageSubsystem instead");
+		UE_LOGFMT(LogAdditionalDepotsServerSubsystem, Error, "LogAdditionalDepotsServerSubsystem::SetItem({0}) Cannot set contents of dimensional storage, use the AFGCentralStorageSubsystem instead");
 		return;
 	}
 
@@ -139,7 +139,8 @@ void AAdditionalDepotsServerSubsystem::SetItem(FName listIdentifier, TSubclassOf
 			return;
 
 		FMappedItemAmount& depotContent = depotContentsMap->FindOrAdd(listIdentifier);
-		int32& itemAmount = depotContent.ItemAmounts.FindOrAdd(itemClass, 0);
+		int32& itemAmount = depotContent.ItemAmounts.FindOrAdd(itemClass);
+
 		itemAmount = amount;
 	}
 

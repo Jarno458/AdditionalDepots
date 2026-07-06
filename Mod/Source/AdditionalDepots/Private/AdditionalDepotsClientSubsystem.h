@@ -148,6 +148,7 @@ public:
 protected:
 	virtual void PostActorCreated() override;
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	UPROPERTY()

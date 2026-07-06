@@ -9,8 +9,6 @@ public class AdditionalDepots : ModuleRules
 		bUseUnity = false;
 		OptimizeCode = CodeOptimization.InShippingBuildsOnly;
 
-        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "GameplayTags" });
-		PublicDependencyModuleNames.AddRange(new string[] { "DummyHeaders" });
-		PublicDependencyModuleNames.AddRange(new string[] { "FactoryGame", "ReliableMessaging", "SML" });
+        PublicDependencyModuleNames.AddRange(["Core", "CoreUObject", "Engine", "GameplayTags", "FactoryGame", "ReliableMessaging", "SML"]);
 	}
 }
